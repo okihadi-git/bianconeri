@@ -1,0 +1,19 @@
+/* Statistik → xG */
+.xg-legend { display: flex; gap: 18px; padding: 0 20px 4px; font-size: 13px; color: var(--muted); }
+.xg-legend i { display: inline-block; width: 18px; height: 5px; border-radius: 3px; margin-right: 7px; vertical-align: middle; }
+.xg-legend .for { background: var(--juve-pink-deep, #c2447f); }
+.xg-legend .opp { background: #8a90a6; }
+.xg-chart-wrap { overflow-x: auto; margin: 0 20px 18px; }
+.xg-chart { display: block; height: auto; }
+.xg-chart .grid { stroke: #e4e6ee; }
+.xg-chart .axis { fill: #7a8099; font-size: 12px; font-variant-numeric: tabular-nums; }
+.xg-chart .for { fill: var(--juve-pink-deep, #c2447f); }
+.xg-chart .opp { fill: #8a90a6; }
+.xg-chart .abbr { fill: #4a5068; font-size: 13px; text-anchor: middle; }
+.xg-chart .score { fill: #111a3a; font-size: 13px; font-weight: 800; text-anchor: middle; }
+.xg-table td.l small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); font-weight: 400; }
+.xg-table td.l b { font-weight: 800; }
+.xg-table td small.sub { display: block; font-size: 11.5px; color: var(--muted); }
+.xg-table .who { text-align: left; }
+.xg-table .who small { display: block; font-size: 11.5px; color: var(--muted); }
+.xg-table { min-width: 860px; }

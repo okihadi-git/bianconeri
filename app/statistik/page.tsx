@@ -7,6 +7,7 @@ import { findPlayer } from '@/lib/core/names';
 import type { MatchRating, PlayedMatch, PlayerRow, PlayerStatsResponse, PosGroup } from '@/lib/pemain/playerstats';
 import type { Match, SquadPlayer, SquadResponse } from '@/lib/core/types';
 import '@/components/statistik/stathub.css';
+import XgTab from '@/components/statistik/XgTab';
 
 /* ---------- konstanta ---------- */
 
@@ -857,7 +858,8 @@ export default function StatisticsPage() {
       {tab === 'beban' && <BebanTab d={d} />}
       {tab === 'tim' && <TimTab d={d} leagues={leagues} />}
       {tab === 'kartu' && <KartuTab d={d} />}
-      {tab !== 'gol' && tab !== 'rating' && tab !== 'beban' && tab !== 'tim' && tab !== 'kartu' && (
+      {tab === 'xg' && <XgTab leagues={leagues} />}
+      {tab !== 'gol' && tab !== 'rating' && tab !== 'beban' && tab !== 'tim' && tab !== 'kartu' && tab !== 'xg' && (
         <section className="kp-card sh-card">
           <header className="kp-card-head"><h2 className="kp-title">{TABS.find((t) => t.key === tab)?.label}</h2></header>
           <div className="kp-empty">Bagian ini belum tersedia.</div>
