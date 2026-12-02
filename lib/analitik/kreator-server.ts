@@ -9,16 +9,25 @@ import { isFriendly } from '../core/fotmob';
 const HEADERS = {
   Accept: 'application/json, text/plain, */*',
   'Accept-Language': 'en-US,en;q=0.9',
-  'User-Agent': 'Mozilla/5.0 (compatible; bianconeri-matchday-hub)',
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+  Referer: 'https://www.fotmob.com/',
+  Origin: 'https://www.fotmob.com',
 };
 
 export async function getJson(url: string, revalidate: number): Promise<any | null> {
-  try {
-    const res = await fetch(url, { headers: HEADERS, next: { revalidate }, signal: AbortSignal.timeout(10_000) });
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
+  // Dicoba dua kali (jeda singkat) karena FotMob kadang menolak permintaan pertama; alasan gagal dicatat di log server.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, { headers: HEADERS, next: { revalidate }, signal: AbortSignal.timeout(10_000) });
+      if (res.ok) return await res.json();
+      console.error(`[fotmob] ${res.status} ${url}`);
+      if (res.status !== 429 && res.status < 500) return null;
+    } catch (e) {
+      console.error(`[fotmob] gagal ${url}: ${(e as Error)?.message}`);
+    }
+    await new Promise((r) => setTimeout(r, 600));
   }
+  return null;
 }
 
 /** Semua laga Juventus yang sudah selesai di data tim FotMob (tanpa asumsi letak cabangnya). */
