@@ -1,5 +1,8 @@
-import { FOTMOB_TEAM_ID } from '../core/squad';
-import { finishedFixtureIds, getJson } from '../analitik/kreator-server';
+// Statistik → Bedah Taktik → Ringkasan taktik. Sumber: ESPN (formasi, penguasaan bola, pelanggaran). FotMob tidak dipakai lagi karena membalas 401 dari server.
+// ESPN tidak punya xG, koordinat, maupun situasi tembakan, jadi poin ringkasan berbasis tembakan (arah serangan, situasi, pemain xG,
+// xG vs lawan, bola mati) tidak dibuat; poin hanya muncul bila datanya benar-benar ada.
+import { JUVE_ID } from '../core/espn';
+import { ESPN_EMPTY, espnFinishedMatches } from '../analitik/espn-source';
 import { buildRingkasan, parseTaktik, type TaktikMatch } from './taktik';
 
 export interface TaktikResponse {
@@ -12,21 +15,18 @@ export interface TaktikResponse {
 
 export async function fetchTaktik(): Promise<TaktikResponse> {
   const base = { musim: '', matches: 0, ringkasan: [] as string[], updatedAt: new Date().toISOString() };
-  const team = await getJson(`https://www.fotmob.com/api/data/teams?id=${FOTMOB_TEAM_ID}&ccode3=IDN`, 600);
-  const fixtures = team ? finishedFixtureIds(team) : [];
-  if (!fixtures.length) return { ...base, warnings: ['Jadwal laga selesai Juventus belum bisa dimuat dari FotMob.'] };
+  const { data, total } = await espnFinishedMatches({ withSummary: true });
+  if (!data.length) return { ...base, warnings: [ESPN_EMPTY] };
 
   const matches: TaktikMatch[] = [];
-  for (let i = 0; i < fixtures.length; i += 6) {
-    const res = await Promise.all(fixtures.slice(i, i + 6).map((f) => getJson(`https://www.fotmob.com/api/data/matchDetails?matchId=${f.id}`, 6 * 3600)));
-    res.forEach((d) => {
-      const m = d ? parseTaktik(d, FOTMOB_TEAM_ID) : null;
-      if (m) matches.push(m);
-    });
+  for (const d of data) {
+    const m = parseTaktik(d, JUVE_ID);
+    if (m) matches.push(m);
   }
-  if (!matches.length) return { ...base, warnings: ['FotMob tidak mengirim data taktik untuk laga Juventus (endpoint tidak resmi, mungkin diblokir).'] };
+  if (!matches.length) return { ...base, warnings: ['ESPN tidak mengirim formasi atau statistik laga Juventus.'] };
 
   const warnings: string[] = [];
-  if (matches.length < fixtures.length) warnings.push(`Data tersedia untuk ${matches.length} dari ${fixtures.length} laga selesai.`);
+  if (matches.length < total) warnings.push(`Data tersedia untuk ${matches.length} dari ${total} laga selesai.`);
+  warnings.push('Poin berbasis xG dan peta tembakan tidak tersedia dari ESPN, jadi hanya formasi, penguasaan bola, dan pelanggaran yang diringkas.');
   return { ...base, matches: matches.length, ringkasan: buildRingkasan(matches), warnings };
 }
