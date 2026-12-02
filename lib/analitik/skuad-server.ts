@@ -1,55 +1,41 @@
-// Analitik → Profil skuad Juventus. Menit: FotMob matchDetails (lineup, memakai aggregateMatch milik Akademi).
-// Usia, negara, status akademi: FotMob playerData. Cache Next dipakai bersama section 01–10. Laga persahabatan tidak dihitung.
-import { aggregateMatch, toRows } from '../tim/akademi-stats';
-import { FOTMOB_TEAM_ID } from '../core/squad';
-import { parsePlayerData } from '../pemain/player';
-import { finishedFixtureIds, getJson } from './kreator-server';
-import { aggregate, birthOf, isAcademyGrad, type PlayerMinutes, type SkuadResponse } from './skuad';
-import { isFriendly } from '../core/fotmob';
+// Analitik → Profil skuad Juventus. Sumber: ESPN. Menit per pemain dari summary tiap laga (susunan + pergantian + kartu merah,
+// tanpa tambahan waktu), usia dan negara dari roster ESPN. FotMob tidak dipakai lagi karena membalas 401 dari server.
+// ESPN tidak punya riwayat karier, jadi status lulusan akademi tidak tersedia (UI menampilkannya sebagai tidak tersedia).
+import { ESPN_EMPTY, espnFinishedMatches, fetchEspnRoster } from './espn-source';
+import { aggregate, birthOf, type PlayerMinutes, type SkuadResponse } from './skuad';
 
 export async function fetchSkuad(): Promise<SkuadResponse> {
   const empty = (warning: string): SkuadResponse => ({ ...aggregate([]), warnings: [warning], updatedAt: new Date().toISOString() });
 
-  const team = await getJson(`https://www.fotmob.com/api/data/teams?id=${FOTMOB_TEAM_ID}&ccode3=IDN`, 600);
-  const fixtures = team ? finishedFixtureIds(team) : [];
-  if (!fixtures.length) return empty('Jadwal laga selesai Juventus belum bisa dimuat dari FotMob.');
+  const { data, total } = await espnFinishedMatches({ withSummary: true });
+  if (!data.length) return empty(ESPN_EMPTY);
 
-  const acc = new Map<string, any>();
-  let friendlies = 0;
+  const acc = new Map<string, { id: string; name: string; minutes: number }>();
   let withLineup = 0;
-  for (let i = 0; i < fixtures.length; i += 6) {
-    const batch = fixtures.slice(i, i + 6);
-    const res = await Promise.all(batch.map((f) => getJson(`https://www.fotmob.com/api/data/matchDetails?matchId=${f.id}`, 6 * 3600)));
-    res.forEach((d) => {
-      if (!d) return;
-      if (isFriendly(d)) {
-        friendlies += 1;
-        return;
-      }
-      const side = String(d?.general?.homeTeam?.id) === FOTMOB_TEAM_ID ? 'home' : String(d?.general?.awayTeam?.id) === FOTMOB_TEAM_ID ? 'away' : null;
-      if (side && aggregateMatch(d, side, acc).lineup) withLineup += 1;
-    });
+  for (const d of data) {
+    const list: { id: string; name: string; minutes: number }[] | undefined = d?._minutes;
+    if (!list?.length) continue;
+    withLineup += 1;
+    for (const p of list) {
+      const cur = acc.get(p.id) ?? { id: p.id, name: p.name, minutes: 0 };
+      cur.minutes += p.minutes;
+      acc.set(p.id, cur);
+    }
   }
-  const minutes = toRows(acc);
-  if (!minutes.length) return empty('FotMob tidak mengirim susunan pemain untuk laga Juventus (endpoint tidak resmi, mungkin diblokir).');
+  if (!acc.size) return empty('ESPN tidak mengirim susunan pemain untuk laga Juventus.');
 
-  const rows: PlayerMinutes[] = [];
-  let failed = 0;
-  for (let i = 0; i < minutes.length; i += 6) {
-    const batch = minutes.slice(i, i + 6);
-    const res = await Promise.all(batch.map((p) => getJson(`https://www.fotmob.com/api/data/playerData?id=${encodeURIComponent(p.id)}`, 12 * 3600)));
-    res.forEach((raw, k) => {
-      const p = batch[k];
-      if (!raw) failed += 1;
-      const detail = raw ? parsePlayerData(raw, p.id) : null;
-      rows.push({ id: p.id, name: p.name, minutes: p.minutes, birthIso: birthOf(detail?.birth?.iso), country: detail?.country ?? null, academy: raw ? isAcademyGrad(raw) : null });
-    });
-  }
+  const roster = await fetchEspnRoster();
+  let noProfile = 0;
+  const rows: PlayerMinutes[] = [...acc.values()].map((p) => {
+    const prof = roster.get(p.id);
+    if (!prof) noProfile += 1;
+    return { id: p.id, name: p.name, minutes: p.minutes, birthIso: birthOf(prof?.birthIso), country: prof?.country ?? null, academy: null };
+  });
 
   const body = aggregate(rows);
   const warnings: string[] = [];
-  const official = fixtures.length - friendlies;
-  if (withLineup < official) warnings.push(`Susunan pemain hanya tersedia untuk ${withLineup} dari ${official} laga resmi selesai, jadi total menit lebih rendah dari kenyataan.`);
-  if (failed) warnings.push(`Profil ${failed} dari ${minutes.length} pemain tidak bisa dimuat dari FotMob; mereka tidak ikut hitungan usia, negara, dan akademi.`);
+  if (withLineup < total) warnings.push(`Susunan pemain hanya tersedia untuk ${withLineup} dari ${total} laga resmi selesai, jadi total menit lebih rendah dari kenyataan.`);
+  if (noProfile) warnings.push(`Usia dan negara ${noProfile} dari ${rows.length} pemain tidak ada di roster ESPN (mungkin sudah pindah); mereka tidak ikut hitungan usia dan negara.`);
+  warnings.push('Menit dihitung dari susunan dan pergantian ESPN tanpa tambahan waktu, jadi sedikit lebih rendah dari data FotMob. Status lulusan akademi tidak tersedia dari ESPN.');
   return { ...body, warnings, updatedAt: new Date().toISOString() };
 }
