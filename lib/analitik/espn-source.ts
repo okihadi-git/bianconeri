@@ -138,6 +138,8 @@ function pickGoalEvents(comp: any, summary: any | null, homeId: string, hs: numb
 
 export interface EspnLineup {
   side: 'home' | 'away';
+  /** mis. "4-2-3-1"; kosong bila ESPN tidak mengirim */
+  formation: string;
   starters: { id: string; name: string }[];
   subs: { id: string; name: string; timeSubbedOn: number | null }[];
   /** menit bermain per pemain Juventus (tanpa tambahan waktu) */
@@ -185,8 +187,10 @@ export function parseSummaryLineup(summary: any, homeIsJuve: boolean, duration: 
     if (to - from > 0) minutes.push({ id: p.id, name: p.name, minutes: to - from });
   }
 
+  const fm = String(roster?.formation?.name ?? roster?.formation ?? '').trim();
   return {
     side: homeIsJuve ? 'home' : 'away',
+    formation: /^\d(-\d){2,4}$/.test(fm) ? fm : '',
     starters: people.filter((p) => p.starter).map((p) => ({ id: p.id, name: p.name })),
     subs: people.filter((p) => !p.starter).map((p) => ({ id: p.id, name: p.name, timeSubbedOn: on.get(p.id) ?? null })),
     minutes,
@@ -227,9 +231,13 @@ export function toMatchData(event: any, summary: any | null = null): any | null 
     const n = parseFloat(String(v ?? '').replace('%', ''));
     return Number.isFinite(n) ? n : null;
   };
+  const awayId = String(away?.team?.id);
   const ph = stat(homeId, 'possessionPct');
-  const pa = stat(String(away?.team?.id), 'possessionPct');
+  const pa = stat(awayId, 'possessionPct');
   if (ph != null && pa != null) stats.push({ key: 'ball_possession', title: 'Ball possession', stats: [ph, pa] });
+  const fh = stat(homeId, 'foulsCommitted');
+  const fa = stat(awayId, 'foulsCommitted');
+  if (fh != null && fa != null) stats.push({ key: 'fouls', title: 'Fouls', stats: [fh, fa] });
 
   return {
     general: {
@@ -246,8 +254,9 @@ export function toMatchData(event: any, summary: any | null = null): any | null 
     },
     content: {
       matchFacts: { events: { events: pickGoalEvents(comp, summary, homeId, hs, as) } },
-      stats,
-      lineup: lineup ? { [lineup.side === 'home' ? 'homeTeam' : 'awayTeam']: { starters: lineup.starters, subs: lineup.subs, coach: { name: '' } } } : undefined,
+      // bentuk FotMob: content.stats.Periods.All.stats[grup].stats[statistik]
+      stats: stats.length ? { Periods: { All: { stats: [{ key: 'top_stats', title: 'Top stats', stats }] } } } : undefined,
+      lineup: lineup ? { [lineup.side === 'home' ? 'homeTeam' : 'awayTeam']: { formation: lineup.formation || undefined, starters: lineup.starters, subs: lineup.subs, coach: { name: '' } } } : undefined,
       // sengaja tanpa shotmap / xG: ESPN tidak punya
     },
     /** menit main pemain Juventus di laga ini (untuk Profil skuad); undefined bila summary tidak ada */
