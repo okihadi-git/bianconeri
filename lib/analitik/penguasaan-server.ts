@@ -1,34 +1,26 @@
-// Analitik → Penguasaan bola Juventus. FotMob matchDetails (statistik laga + peta tembakan). Cache Next dipakai bersama section 01–05.
-// Laga persahabatan klub tidak dihitung (bukan pertandingan resmi).
-import { FOTMOB_TEAM_ID } from '../core/squad';
-import { finishedFixtureIds, getJson } from './kreator-server';
+// Analitik → Penguasaan bola Juventus. Sumber: ESPN (summary: boxscore). FotMob tidak dipakai lagi karena membalas 401 dari server.
+// ESPN tidak punya xG, jadi grafik xG kosong; penguasaan bola, skor, dan poin tetap dihitung.
+import { JUVE_ID } from '../core/espn';
+import { ESPN_EMPTY, espnFinishedMatches } from './espn-source';
 import { aggregate, parseMatchPossession, type PossMatch, type PossessionResponse } from './penguasaan';
-import { isFriendly } from '../core/fotmob';
 
 export async function fetchPenguasaan(comp = 'all'): Promise<PossessionResponse> {
   const empty = (warning: string): PossessionResponse => ({
     ...aggregate([]), competitions: [], comp, warnings: [warning], updatedAt: new Date().toISOString(),
   });
 
-  const team = await getJson(`https://www.fotmob.com/api/data/teams?id=${FOTMOB_TEAM_ID}&ccode3=IDN`, 600);
-  const fixtures = team ? finishedFixtureIds(team) : [];
-  if (!fixtures.length) return empty('Jadwal laga selesai Juventus belum bisa dimuat dari FotMob.');
+  const { data, total } = await espnFinishedMatches({ withSummary: true });
+  if (!data.length) return empty(ESPN_EMPTY);
 
   const matches: PossMatch[] = [];
-  let friendlies = 0; // laga persahabatan tidak dihitung
-  for (let i = 0; i < fixtures.length; i += 6) {
-    const batch = fixtures.slice(i, i + 6);
-    const res = await Promise.all(batch.map((f) => getJson(`https://www.fotmob.com/api/data/matchDetails?matchId=${f.id}`, 6 * 3600)));
-    res.forEach((d) => {
-      if (d && isFriendly(d)) friendlies += 1;
-      const m = d && !isFriendly(d) ? parseMatchPossession(d, FOTMOB_TEAM_ID) : null;
-      if (m) matches.push(m);
-    });
+  for (const d of data) {
+    const m = parseMatchPossession(d, JUVE_ID);
+    if (m) matches.push(m);
   }
 
-  if (!matches.length) return empty('FotMob tidak mengirim statistik penguasaan bola untuk laga Juventus (endpoint tidak resmi, mungkin diblokir).');
+  if (!matches.length) return empty('ESPN tidak mengirim statistik penguasaan bola untuk laga Juventus.');
   const warnings: string[] = [];
-  if (matches.length < fixtures.length - friendlies) warnings.push(`Penguasaan bola hanya tersedia untuk ${matches.length} dari ${fixtures.length - friendlies} laga resmi selesai.`);
+  if (matches.length < total) warnings.push(`Penguasaan bola hanya tersedia untuk ${matches.length} dari ${total} laga resmi selesai.`);
 
   const compMap = new Map<string, { id: string; name: string; matches: number }>();
   for (const m of matches) {
@@ -40,6 +32,6 @@ export async function fetchPenguasaan(comp = 'all'): Promise<PossessionResponse>
   const picked = comp === 'all' ? matches : matches.filter((m) => m.leagueId === comp);
 
   const body = aggregate(picked);
-  if (picked.length && picked.some((m) => m.xgFor == null)) warnings.push('Sebagian laga tidak punya data xG, jadi tidak ikut dihitung di xG dan grafik sebar.');
+  if (picked.length && picked.some((m) => m.xgFor == null)) warnings.push('xG tidak tersedia dari ESPN, jadi grafik xG tidak ditampilkan.');
   return { ...body, competitions, comp, warnings, updatedAt: new Date().toISOString() };
 }
