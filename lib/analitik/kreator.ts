@@ -11,6 +11,8 @@ export interface PlayerMatchLine {
   assists: number | null;
   /** big chances created */
   big: number | null;
+  /** peluang per cara tercipta (label → jumlah) */
+  types?: Record<string, number>;
 }
 
 export interface MatchChance {
@@ -33,6 +35,7 @@ export interface Creator {
   matches: number;
   /** gaji kotor per tahun (euro) dari database gaji; null bila tidak ada */
   salary: number | null;
+  types: Record<string, number>;
 }
 
 export interface WayRow {
@@ -140,12 +143,13 @@ export function aggregate(
 
   for (const m of matches) {
     for (const p of m.players) {
-      const c = by.get(p.id) ?? { id: p.id, name: p.name, photo: opts.photo(p.id), chances: 0, xa: 0, assists: 0, big: 0, matches: 0, salary: null };
+      const c = by.get(p.id) ?? { id: p.id, name: p.name, photo: opts.photo(p.id), chances: 0, xa: 0, assists: 0, big: 0, matches: 0, salary: null, types: {} as Record<string, number> };
       by.set(p.id, c);
       c.chances += p.chances ?? 0;
       c.xa += p.xa ?? 0;
       c.assists += p.assists ?? 0;
       c.big += p.big ?? 0;
+      for (const [k, v] of Object.entries(p.types ?? {})) c.types[k] = (c.types[k] ?? 0) + v;
       if (p.chances != null || p.xa != null) c.matches += 1;
       totalChances += p.chances ?? 0;
     }

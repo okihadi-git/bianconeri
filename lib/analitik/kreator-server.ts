@@ -1,10 +1,15 @@
-// Analitik → Peluang diciptakan Juventus. FotMob (umpan kunci, xA, tembakan per situasi) + database gaji (opsional).
-// FotMob tidak resmi: semua kegagalan jadi data kosong + peringatan, tidak pernah melempar error.
-import { FOTMOB_TEAM_ID, fotmobPhoto } from '../core/squad';
+// Analitik → Peluang diciptakan Juventus. Komentar laga ESPN ("Assisted by …") digabung dengan xG tim ESPN + database gaji (opsional).
+// getJson dan finishedFixtureIds di bawah masih dipakai modul lain.
+import { fetchFotmob } from '../core/squad';
+import { loadJuve } from '../core/juve';
+import { fetchSummary } from '../core/live';
+import type { Match } from '../core/types';
+import { parseMinute, parseShot, scaleXg, type Shot } from '../pusat-laga/pusatlaga';
+import { fetchXg } from '../statistik/xg-server';
 import { fetchSalaries } from '../pemain/salaries-server';
 import { salaryFrom, yearlyOf } from '../pemain/salaries';
-import { aggregate, parseMatchDetails, type KreatorResponse, type MatchChance } from './kreator';
-import { isFriendly } from '../core/fotmob';
+import { aggregate, type KreatorResponse, type MatchChance, type PlayerMatchLine } from './kreator';
+import { leagueIdOf } from './espn-source';
 
 const HEADERS = {
   Accept: 'application/json, text/plain, */*',
@@ -44,31 +49,68 @@ export function finishedFixtureIds(team: any): { id: string; t: number }[] {
   return [...out.entries()].map(([id, t]) => ({ id, t })).sort((a, b) => a.t - b.t);
 }
 
-export async function fetchKreator(comp = 'all'): Promise<KreatorResponse> {
-  const empty = (warning: string): KreatorResponse => ({
-    top: [], rankedBy: 'xa', cards: { xa: null, chances: null, big: null, total: { chances: 0, matches: 0 } },
-    ways: [], waysTotal: 0, competitions: [], comp, warnings: [warning], updatedAt: new Date().toISOString(),
+const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** Cara peluang tercipta, dari kalimat "Assisted by …". Urutan penting: situasi dulu, baru jenis umpan. */
+export function passType(text: string): string {
+  if (/following a corner/i.test(text)) return 'Sepak pojok';
+  if (/fast break/i.test(text)) return 'Serangan balik';
+  if (/set.piece|free kick/i.test(text)) return 'Bola mati';
+  if (/with a cross/i.test(text)) return 'Umpan silang';
+  if (/through ball/i.test(text)) return 'Umpan terobosan';
+  if (/headed pass/i.test(text)) return 'Umpan sundulan';
+  return 'Umpan biasa';
+}
+
+/** Satu laga → peluang yang diciptakan pemain Juventus. `teamXg` = xG resmi ESPN (bila ada) untuk menyetel estimasi per tembakan. */
+export function parseChances(comments: any[], opponent: string, teamXg: number | null): { players: PlayerMatchLine[]; situations: Record<string, number> } {
+  const found: { shot: Shot; text: string }[] = [];
+  comments.forEach((x, i) => {
+    const text = String(x?.text ?? '').trim();
+    const shot = parseShot({ text, ...parseMinute(String(x?.time?.displayValue ?? '')) }, opponent, i);
+    if (shot?.team === 'juve') found.push({ shot, text });
   });
+  scaleXg(found.map((f) => f.shot), { juve: teamXg });
 
-  const team = await getJson(`https://www.fotmob.com/api/data/teams?id=${FOTMOB_TEAM_ID}&ccode3=IDN`, 600);
-  const fixtures = team ? finishedFixtureIds(team) : [];
-  if (!fixtures.length) return empty('Jadwal laga selesai Juventus belum bisa dimuat dari FotMob.');
-
-  const matches: MatchChance[] = [];
-  let friendlies = 0; // laga persahabatan tidak dihitung
-  for (let i = 0; i < fixtures.length; i += 6) {
-    const batch = fixtures.slice(i, i + 6);
-    const res = await Promise.all(batch.map((f) => getJson(`https://www.fotmob.com/api/data/matchDetails?matchId=${f.id}`, 6 * 3600)));
-    res.forEach((d) => {
-      if (d && isFriendly(d)) friendlies += 1;
-      const m = d && !isFriendly(d) ? parseMatchDetails(d, FOTMOB_TEAM_ID) : null;
-      if (m) matches.push(m);
-    });
+  const by = new Map<string, PlayerMatchLine>();
+  const situations: Record<string, number> = {};
+  for (const { shot, text } of found) {
+    const name = /Assisted by\s+(.+?)(?:\s+with\b|\s+following\b|\.|$)/i.exec(text)?.[1]?.trim();
+    if (!name) continue;
+    const type = passType(text);
+    const p = by.get(norm(name)) ?? { id: norm(name), name, chances: 0, xa: 0, assists: 0, big: 0, types: {} as Record<string, number> };
+    p.chances = (p.chances ?? 0) + 1;
+    p.xa = (p.xa ?? 0) + shot.xg;
+    if (shot.outcome === 'goal') p.assists = (p.assists ?? 0) + 1;
+    if (shot.xg >= 0.3) p.big = (p.big ?? 0) + 1;
+    p.types![type] = (p.types![type] ?? 0) + 1;
+    situations[type] = (situations[type] ?? 0) + 1;
+    by.set(p.id, p);
   }
+  return { players: [...by.values()], situations };
+}
+
+export async function fetchKreator(comp = 'all'): Promise<KreatorResponse> {
+  const { past } = await loadJuve();
+  const done = past.filter((m) => m.status === 'post');
+  const xg = await fetchXg().catch(() => null);
+  const xgById = new Map((xg?.matches ?? []).map((m) => [m.id, m.xgFor]));
+
+  const read = async (m: Match): Promise<MatchChance | null> => {
+    const summary: any = await fetchSummary(m.league, m.id, false).catch(() => null);
+    const comments: any[] = summary?.commentary ?? [];
+    if (!comments.length) return null;
+    return { id: m.id, leagueId: leagueIdOf(m.league), leagueName: m.competition, ...parseChances(comments, m.opponent, xgById.get(m.id) ?? null) };
+  };
+  const found: (MatchChance | null)[] = [];
+  for (let i = 0; i < done.length; i += 6) found.push(...(await Promise.all(done.slice(i, i + 6).map(read))));
+  const matches = found.filter((m): m is MatchChance => m !== null);
 
   const warnings: string[] = [];
-  if (!matches.length) return empty('FotMob tidak mengirim statistik pemain untuk laga Juventus (endpoint tidak resmi, mungkin diblokir).');
-  if (matches.length < fixtures.length - friendlies) warnings.push(`Statistik pemain hanya tersedia untuk ${matches.length} dari ${fixtures.length - friendlies} laga selesai.`);
+  if (!matches.length) warnings.push('Komentar laga belum bisa dimuat dari ESPN.');
+  else if (matches.length < done.length) warnings.push(`Komentar tersedia untuk ${matches.length} dari ${done.length} laga selesai.`);
+  const noXg = matches.filter((m) => !xgById.has(m.id)).length;
+  if (matches.length && noXg) warnings.push(`${noXg} laga tanpa xG tim dari ESPN, xA-nya murni estimasi.`);
 
   const compMap = new Map<string, { id: string; name: string; matches: number }>();
   for (const m of matches) {
@@ -79,16 +121,16 @@ export async function fetchKreator(comp = 'all'): Promise<KreatorResponse> {
   const competitions = [...compMap.values()].sort((a, b) => b.matches - a.matches);
   const picked = comp === 'all' ? matches : matches.filter((m) => m.leagueId === comp);
 
-  // Database gaji dipakai bila ada; kalau tidak, kolom gaji kosong (tidak ada angka karangan).
+  // Foto saja (opsional): kalau gagal, kartu memakai inisial.
+  const squad = await fetchFotmob().catch(() => null);
+  const photos = new Map((squad?.players ?? []).map((p) => [norm(p.name), p.photo]));
+  // Database gaji dipakai bila ada; kalau tidak, kolom gaji kosong.
   const salaries = await fetchSalaries().catch(() => null);
-  const salaryOf = (p: { id: string; name: string }) => {
-    const s = salaryFrom(salaries, { name: p.name, ids: { fotmob: p.id } });
+  const salaryOf = (p: { name: string }) => {
+    const s = salaryFrom(salaries, { name: p.name, ids: {} });
     return s ? yearlyOf(s) : null;
   };
 
-  const body = aggregate(picked, { photo: fotmobPhoto, salaryOf });
-  if (!body.top.length) warnings.push('Tidak ada umpan kunci atau xA yang tercatat untuk pilihan ini.');
-  else if (body.rankedBy === 'chances') warnings.push('FotMob tidak melaporkan xA, jadi peringkat memakai jumlah umpan kunci.');
-
+  const body = aggregate(picked, { photo: (id) => photos.get(id) ?? '', salaryOf });
   return { ...body, competitions, comp, warnings, updatedAt: new Date().toISOString() };
 }
