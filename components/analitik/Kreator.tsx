@@ -9,7 +9,10 @@ import './analitik.css';
 const dec = (n: number) => n.toFixed(2).replace('.', ',');
 const eurM = (v: number) => `€${(v / 1e6).toFixed(1).replace('.', ',')} jt`;
 const eurK = (v: number) => `€${Math.round(v / 1000).toLocaleString('id-ID')} rb`;
-const WAY_COLORS = ['#ffc72c', '#f6a3c4', '#4f7cff', '#2fbf71', '#e8e8e8', '#ff8a3d', '#9b8cff'];
+const COLORS: Record<string, string> = {
+  'Umpan biasa': '#9aa0b4', 'Umpan silang': '#f6a3c4', 'Sepak pojok': '#2fbf71', 'Umpan terobosan': '#ffc72c',
+  'Bola mati': '#4f7cff', 'Umpan sundulan': '#9b8cff', 'Serangan balik': '#ff8a3d',
+};
 
 /** Statistik → Analitik → 01 Peluang diciptakan (10 kreator teratas Juventus). */
 export default function Kreator() {
@@ -57,7 +60,7 @@ export default function Kreator() {
               <div className="kr-card">
                 <small>PELUANG EMAS DICIPTAKAN</small>
                 <b>{d.cards.big?.name.split(' ').slice(-1)[0] ?? '–'}</b>
-                <span>{d.cards.big ? `${d.cards.big.big} peluang besar` : 'tidak dilaporkan'}</span>
+                <span>{d.cards.big ? `${d.cards.big.big} peluang xG ≥ 0,30` : 'belum ada'}</span>
               </div>
               <div className="kr-card">
                 <small>TOTAL UMPAN KUNCI</small>
@@ -81,6 +84,11 @@ export default function Kreator() {
                         <Face src={p.photo} name={p.name} size={40} />
                         <div className="kr-mid">
                           <b>{p.name}</b>
+                          <div style={{ display: 'flex', width: 90, height: 6, borderRadius: 3, overflow: 'hidden' }}>
+                            {Object.entries(p.types).map(([k, v]) => (
+                              <span key={k} title={`${k}: ${v}`} style={{ flex: v, background: COLORS[k] }} />
+                            ))}
+                          </div>
                           <div className="kr-bar">
                             <i style={{ width: `${max ? Math.max(3, (v / max) * 100) : 0}%` }} />
                           </div>
@@ -103,7 +111,7 @@ export default function Kreator() {
               </div>
 
               <div>
-                <h3>Situasi tembakan Juventus</h3>
+                <h3>Cara peluang tercipta</h3>
                 {d.ways.length ? (
                   <div className="kr-donutwrap">
                     <div
@@ -113,20 +121,20 @@ export default function Kreator() {
                           .map((w, i, a) => {
                             const from = a.slice(0, i).reduce((s, x) => s + x.count, 0) / d.waysTotal;
                             const to = from + w.count / d.waysTotal;
-                            return `${WAY_COLORS[i % WAY_COLORS.length]} ${from * 100}% ${to * 100}%`;
+                            return `${COLORS[w.key]} ${from * 100}% ${to * 100}%`;
                           })
                           .join(',')})`,
                       }}
                     >
                       <div>
                         <b>{d.waysTotal}</b>
-                        <span>tembakan</span>
+                        <span>umpan kunci</span>
                       </div>
                     </div>
                     <ul className="kr-legend">
-                      {d.ways.map((w, i) => (
+                      {d.ways.map((w) => (
                         <li key={w.key}>
-                          <i style={{ background: WAY_COLORS[i % WAY_COLORS.length] }} />
+                          <i style={{ background: COLORS[w.key] }} />
                           {w.label}
                           <b>{w.pct}%</b>
                         </li>
@@ -134,13 +142,13 @@ export default function Kreator() {
                     </ul>
                   </div>
                 ) : (
-                  <div className="kr-empty small">Data tembakan tidak tersedia.</div>
+                  <div className="kr-empty small">Data umpan kunci tidak tersedia.</div>
                 )}
               </div>
             </div>
 
             <p className="kr-note">
-              Sumber: FotMob (umpan kunci, xA, peta tembakan){d.top.some((p) => p.salary) ? ' dan database gaji' : ''}. Peringkat memakai {d.rankedBy === 'xa' ? 'xA' : 'jumlah umpan kunci'}; kiper tidak dihitung.
+              Umpan kunci = umpan terakhir sebelum tembakan (&quot;Assisted by…&quot; di komentar ESPN), termasuk yang tidak jadi gol. xA = jumlah xG tembakan hasil umpan itu. xG per tembakan adalah estimasi dari lokasi tembakan, disetel ke xG tim ESPN bila ada{d.top.some((p) => p.salary) ? '; gaji dari database gaji' : ''}.
               {d.warnings.map((w) => ` ${w}`).join('')}
             </p>
           </>
