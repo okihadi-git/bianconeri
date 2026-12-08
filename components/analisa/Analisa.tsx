@@ -5,7 +5,9 @@ import Keuangan from '@/components/analisa/Keuangan';
 import KesulitanJadwal from '@/components/analisa/KesulitanJadwal';
 import Kiper from '@/components/analisa/Kiper';
 import LawanBerikutnya from '@/components/analisa/LawanBerikutnya';
+import Pemain from '@/components/analisa/Pemain';
 import Penonton from '@/components/analisa/Penonton';
+import Pola from '@/components/analisa/Pola';
 
 const TABS = [
   { key: 'lawan', label: 'Lawan berikutnya' },
@@ -17,7 +19,7 @@ const TABS = [
   { key: 'keuangan', label: 'Peringkat & keuangan' },
 ] as const;
 
-/** Statistik → Analisa. Sudah terisi: Lawan berikutnya, Kesulitan jadwal, Kiper, Penonton, Keuangan. Menunggu modulnya: Pola laga, Pemain, Peringkat UEFA. */
+/** Statistik → Analisa. Sudah terisi: Lawan berikutnya, Kesulitan jadwal, Pola laga, Pemain, Kiper, Penonton, Keuangan. Menunggu modulnya: Peringkat UEFA. */
 export default function Analisa() {
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('lawan');
   return (
@@ -33,6 +35,10 @@ export default function Analisa() {
         <LawanBerikutnya />
       ) : tab === 'jadwal' ? (
         <KesulitanJadwal />
+      ) : tab === 'pola' ? (
+        <Pola />
+      ) : tab === 'pemain' ? (
+        <Pemain />
       ) : tab === 'kiper' ? (
         <Kiper />
       ) : tab === 'penonton' ? (
