@@ -62,7 +62,7 @@ export default function XgTab({ leagues }: { leagues: string[] }) {
   const list = useMemo(() => (d ? d.matches.filter((m) => leagues.length === 0 || leagues.includes(m.league)) : []), [d, leagues]);
   const s = useMemo(() => summarize(list), [list]);
 
-  if (res.loading) return <div className="kp-card kp-empty">Menghitung xG dari peta tembakan semua laga… (pertama kali bisa beberapa detik)</div>;
+  if (res.loading) return <div className="kp-card kp-empty">Mengambil xG semua laga dari ESPN… (pertama kali bisa beberapa detik)</div>;
   if (res.error || !d) return <div className="kp-card kp-empty">Data xG belum bisa dimuat. Coba muat ulang beberapa saat lagi.</div>;
   if (!d.matches.length) return <div className="kp-card kp-empty">{d.warnings[0] ?? 'Belum ada data xG musim ini.'}</div>;
   if (!list.length) return <div className="kp-card kp-empty">Tidak ada laga dengan data xG di kompetisi yang dipilih.</div>;
@@ -171,7 +171,7 @@ export default function XgTab({ leagues }: { leagues: string[] }) {
       </div>
 
       <p className="sh-foot">
-        <b>xG (expected goals)</b> = peluang rata-rata sebuah tembakan menjadi gol, berdasarkan posisi dan jenis tembakan. xG dijumlahkan dari peta tembakan tiap laga di FotMob; adu penalti dan gol bunuh diri tidak dihitung, jadi angkanya bisa sedikit
+        <b>xG (expected goals)</b> = peluang rata-rata sebuah tembakan menjadi gol, berdasarkan posisi dan jenis tembakan. Angka xG diambil dari statistik laga ESPN, jadi bisa sedikit
         berbeda dari Understat atau penyedia lain. &quot;Gol vs xG&quot; sampai ±2 dianggap sesuai kualitas peluang. Diperbarui otomatis tiap laga selesai.
         {d.warnings.length > 0 && ` ${d.warnings.join(' ')}`}
       </p>
