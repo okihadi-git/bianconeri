@@ -78,7 +78,7 @@ export default function BolaMati() {
                 <span>musim ini</span>
               </div>
               <div className="bm-card">
-                <small>XG BOLA MATI</small>
+                <small>XG BOLA MATI (ESTIMASI)</small>
                 <b>{d.hasXg ? `${dec(t.xgFor)} : ${dec(t.xgAgainst)}` : '–'}</b>
                 <span>{t.shotsFor} vs {t.shotsAgainst} tembakan</span>
               </div>
@@ -97,7 +97,7 @@ export default function BolaMati() {
             </ul>
 
             <p className="bm-note">
-              Sumber: FotMob (peta tembakan kedua tim), {t.matches} laga. Bola mati = sepak pojok, tendangan bebas langsung, situasi bola mati lain (termasuk lemparan ke dalam), dan penalti. Penalti didapat/diberikan menghitung semua tendangan penalti, termasuk yang gagal; xG bola mati ikut menghitungnya.
+              Sumber: komentar laga ESPN, {t.matches} laga. Bola mati = sepak pojok, tendangan bebas, situasi bola mati lain, dan penalti. Penalti didapat/diberikan menghitung semua tendangan penalti, termasuk yang gagal. xG bola mati adalah estimasi dari lokasi tembakan, disetel ke xG tim ESPN bila ada.
               {d.warnings.map((w) => ` ${w}`).join('')}
             </p>
           </>
