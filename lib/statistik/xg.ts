@@ -4,7 +4,7 @@
 export interface XgTop {
   name: string;
   /** jumlah xG semua tembakannya di laga itu */
-  xg: number;
+  xg: number | null;
   shots: number;
 }
 
@@ -99,7 +99,7 @@ export function parseXgDetail(detail: any, teamId: string, home: boolean): XgDet
   if (xgFor == null || xgAgainst == null) return null;
 
   // pemain dengan xG tertinggi di laga itu (seri → tembakan lebih banyak)
-  const byPlayer = new Map<string, XgTop>();
+  const byPlayer = new Map<string, XgTop & { xg: number }>();
   for (const s of mine) {
     const key = String(s?.playerId ?? s?.playerName ?? '');
     const name = String(s?.playerName ?? '').trim();

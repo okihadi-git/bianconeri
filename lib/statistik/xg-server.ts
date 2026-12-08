@@ -36,13 +36,16 @@ async function coreStats(league: string, id: string, teamId: string): Promise<an
   }
 }
 
-/** Pemain Juventus dengan xG tertinggi, bila summary membawa statistik per pemain. */
-function topPlayer(summary: any): XgTop | null {
-  const roster = (summary?.rosters ?? []).find((r: any) => String(r?.team?.id) === JUVE_ID)?.roster ?? [];
-  const list: XgTop[] = roster
-    .map((p: any) => ({ name: String(p?.athlete?.displayName ?? ''), xg: pick(p?.stats, XG) ?? 0, shots: pick(p?.stats, /^totalShots$/i) ?? 0 }))
-    .filter((p: XgTop) => p.name && p.xg > 0);
-  return list.sort((a, b) => b.xg - a.xg)[0] ?? null;
+/** Penembak terbanyak Juventus (ESPN "Match Leaders → Total Shots") beserta xG-nya. xg = null bila ESPN tidak mencantumkan. */
+export function topShooter(summary: any): XgTop | null {
+  const team = (summary?.leaders ?? []).find((t: any) => String(t?.team?.id) === JUVE_ID);
+  const top = (team?.leaders ?? []).find((c: any) => c?.name === 'totalShots')?.leaders?.[0];
+  const name = String(top?.athlete?.displayName ?? '');
+  const shots = num(top?.displayValue);
+  if (!name || !shots) return null;
+  // xG ada di daftar statistik, atau hanya di teks ringkasan ("1 SOG, 0.30 xG")
+  const xg = pick(top?.statistics, XG) ?? num(/([\d.]+)\s*xG\b/i.exec(String(top?.summary ?? ''))?.[1]);
+  return { name, xg, shots };
 }
 
 async function readMatch(m: Match): Promise<XgMatch | null> {
@@ -78,7 +81,7 @@ async function readMatch(m: Match): Promise<XgMatch | null> {
     onTargetAgainst: pick(theirs, /^shotsOnTarget$/i),
     // ESPN kadang mengirim pecahan (0.6), kadang persen (60)
     possession: poss != null && poss <= 1 ? poss * 100 : poss,
-    top: topPlayer(summary),
+    top: topShooter(summary),
     id: m.id,
     iso: m.iso,
     league: m.league,
