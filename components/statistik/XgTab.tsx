@@ -128,7 +128,7 @@ export default function XgTab({ leagues }: { leagues: string[] }) {
               <th>xG lawan</th>
               <th>Tembakan</th>
               <th>Penguasaan</th>
-              <th className="l">Pemain xG tertinggi</th>
+              <th className="l">xG penembak terbanyak</th>
             </tr>
           </thead>
           <tbody>
