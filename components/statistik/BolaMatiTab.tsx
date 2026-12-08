@@ -7,7 +7,6 @@ import './bola-mati.css';
 
 const dash = '–';
 const dec = (n: number | null | undefined, d = 1) => (n == null || !Number.isFinite(n) ? dash : n.toFixed(d).replace('.', ','));
-const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1).replace('.', ',')}`;
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : dash);
 
 /** Statistik → Bola mati: tembakan bola mati Juventus per pemain dan per jenis, plus sisi lawan. Ikut filter kompetisi halaman. */
@@ -17,12 +16,11 @@ export default function BolaMatiTab({ leagues }: { leagues: string[] }) {
   const list = useMemo(() => (d ? d.matches.filter((m) => leagues.length === 0 || leagues.includes(m.league)) : []), [d, leagues]);
   const s = useMemo(() => summarizeSp(list), [list]);
 
-  if (res.loading) return <div className="kp-card kp-empty">Membaca peta tembakan semua laga… (pertama kali bisa beberapa detik)</div>;
+  if (res.loading) return <div className="kp-card kp-empty">Membaca komentar semua laga dari ESPN… (pertama kali bisa beberapa detik)</div>;
   if (res.error || !d) return <div className="kp-card kp-empty">Data bola mati belum bisa dimuat. Coba muat ulang beberapa saat lagi.</div>;
   if (!d.matches.length) return <div className="kp-card kp-empty">{d.warnings[0] ?? 'Belum ada data bola mati musim ini.'}</div>;
   if (!list.length) return <div className="kp-card kp-empty">Tidak ada laga dengan data bola mati di kompetisi yang dipilih.</div>;
 
-  const diff = s.goalsFor - s.xgFor;
   const maxShots = Math.max(1, ...s.players.map((p) => p.shots));
 
   return (
@@ -41,11 +39,9 @@ export default function BolaMatiTab({ leagues }: { leagues: string[] }) {
           </span>
         </div>
         <div>
-          <small>xG bola mati</small>
-          <b>{dec(s.xgFor, 1)}</b>
-          <span>
-            gol vs xG {signed(diff)} · {dec(s.matches ? s.xgFor / s.matches : null, 2)} per laga
-          </span>
+          <small>Tembakan per laga</small>
+          <b>{dec(s.matches ? s.shotsFor / s.matches : null, 1)}</b>
+          <span>tembakan bola mati Juventus</span>
         </div>
         <div>
           <small>Tepat sasaran</small>
@@ -56,7 +52,7 @@ export default function BolaMatiTab({ leagues }: { leagues: string[] }) {
           <small>Kebobolan bola mati</small>
           <b>{s.goalsAgainst}</b>
           <span>
-            dari {s.shotsAgainst} tembakan lawan · xG {dec(s.xgAgainst, 1)}
+            dari {s.shotsAgainst} tembakan lawan
           </span>
         </div>
       </div>
@@ -68,10 +64,8 @@ export default function BolaMatiTab({ leagues }: { leagues: string[] }) {
               <th className="l">Jenis</th>
               <th>Tembakan</th>
               <th>Gol</th>
-              <th>xG</th>
               <th>Tembakan lawan</th>
               <th>Kebobolan</th>
-              <th>xG lawan</th>
             </tr>
           </thead>
           <tbody>
@@ -82,10 +76,8 @@ export default function BolaMatiTab({ leagues }: { leagues: string[] }) {
                 </td>
                 <td>{r.shotsFor}</td>
                 <td>{r.goalsFor}</td>
-                <td>{dec(r.xgFor, 2)}</td>
                 <td>{r.shotsAgainst}</td>
                 <td>{r.goalsAgainst}</td>
-                <td>{dec(r.xgAgainst, 2)}</td>
               </tr>
             ))}
           </tbody>
@@ -101,8 +93,6 @@ export default function BolaMatiTab({ leagues }: { leagues: string[] }) {
                 <th className="l">Pemain</th>
                 <th>Tembakan</th>
                 <th>Gol</th>
-                <th>xG</th>
-                <th>Gol − xG</th>
                 <th>Tepat</th>
                 {SP_KINDS.map((k) => (
                   <th key={k.key}>{k.label}</th>
@@ -124,8 +114,6 @@ export default function BolaMatiTab({ leagues }: { leagues: string[] }) {
                   <td>
                     <b>{p.goals}</b>
                   </td>
-                  <td>{dec(p.xg, 2)}</td>
-                  <td>{signed(p.goals - p.xg)}</td>
                   <td>{p.onTarget}</td>
                   {SP_KINDS.map((k) => (
                     <td key={k.key}>
@@ -139,12 +127,11 @@ export default function BolaMatiTab({ leagues }: { leagues: string[] }) {
           </table>
         </div>
       ) : (
-        <div className="kp-empty">FotMob tidak menyertakan nama penembak di peta tembakan laga-laga ini.</div>
+        <div className="kp-empty">Belum ada tembakan bola mati Juventus di laga-laga ini.</div>
       )}
 
       <p className="sh-foot">
-        Dihitung dari peta tembakan FotMob. Bola mati = sepak pojok, tendangan bebas langsung, penalti, dan situasi bola mati lain (termasuk lemparan ke dalam); adu penalti dan gol bunuh diri tidak dihitung. &quot;Penembak&quot; = pemain yang melepas tembakan itu. FotMob tidak mencatat
-        siapa yang menendang sepak pojok atau memberi umpan, jadi pengambil bola mati tidak ditampilkan. Angka ini hanya mencakup tembakan; hasil lengkap per jenis gol ada di Statistik → Analitik → Bola mati.
+        Dihitung dari komentar laga ESPN. Bola mati = sepak pojok, tendangan bebas, penalti, dan situasi bola mati lain; adu penalti dan gol bunuh diri tidak dihitung. &quot;Penembak&quot; = pemain yang melepas tembakan itu.
         {d.warnings.length > 0 && ` ${d.warnings.join(' ')}`}
       </p>
     </section>
