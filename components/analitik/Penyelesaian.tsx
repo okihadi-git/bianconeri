@@ -219,7 +219,7 @@ export default function Penyelesaian() {
             </div>
 
             <p className="pe-note">
-              Posisi tembakan dan xG per tembakan dari peta tembakan FotMob (data Opta), {d.matches} laga; minimal {d.minShots} tembakan. Penalti ikut dihitung, gol bunuh diri tidak.
+              Posisi tembakan dan xG per tembakan adalah estimasi dari zona yang disebut komentar ESPN, disetel ke xG tim ESPN bila ada; {d.matches} laga, minimal {d.minShots} tembakan. Penalti ikut dihitung, gol bunuh diri tidak.
               {d.warnings.map((w) => ` ${w}`).join('')}
             </p>
           </>
