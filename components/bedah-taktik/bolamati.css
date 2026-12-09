@@ -1,0 +1,26 @@
+/* Bedah Taktik → Rutinitas bola mati */
+.rb-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 20px 20px 0; }
+@media (max-width: 860px) { .rb-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rb-card { background: #fff; border: 1px solid var(--line, #e4e4e4); border-radius: 12px; padding: 16px 18px; }
+.rb-card.hot { background: linear-gradient(135deg, #d92a42, #b3112a); border-color: transparent; color: #fff; }
+.rb-card p { margin: 0; }
+.rb-lab { font-size: 13px; color: var(--muted, #7a7a7a); }
+.rb-card.hot .rb-lab, .rb-card.hot .rb-sub { color: #ffffffcc; }
+.rb-val { margin: 4px 0 2px !important; font-family: var(--display); font-size: 46px; line-height: 1; font-weight: 700; overflow-wrap: anywhere; }
+.rb-sub { font-size: 12.5px; color: var(--muted, #7a7a7a); }
+.rb-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 36px; padding: 24px 20px 4px; align-items: start; }
+@media (max-width: 860px) { .rb-body { grid-template-columns: 1fr; } }
+.rb-h { font-weight: 800; }
+.rb-h small { font-weight: 400; color: var(--muted, #7a7a7a); font-size: 12px; }
+.rb-flat { margin: 0; }
+.rb-takers, .rb-targets { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rb-takers li { display: grid; grid-template-columns: minmax(96px, 150px) 1fr 34px; gap: 14px; align-items: center; font-size: 13.5px; }
+.rb-targets li { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 44px; gap: 14px; align-items: center; }
+.rb-name { font-size: 13.5px; }
+.rb-who { display: grid; gap: 1px; }
+.rb-who small { font-size: 11px; color: var(--muted, #7a7a7a); }
+.rb-track { display: block; height: 10px; border-radius: 5px; background: #e4e6ee; overflow: hidden; }
+.rb-track u { display: block; height: 100%; border-radius: 5px; text-decoration: none; }
+.rb-takers .rb-track u { background: linear-gradient(90deg, #b8964b, #ffd23f); }
+.rb-targets .rb-track u { background: linear-gradient(90deg, #d9001b, #ff5563); }
+.rb-takers b, .rb-targets b { text-align: right; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; font-weight: 700; }
