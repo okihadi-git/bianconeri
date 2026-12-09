@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Formasi from '@/components/bedah-taktik/Formasi';
+import Pertahanan from '@/components/bedah-taktik/Pertahanan';
 import { useFetch } from '@/components/shared/kp';
 import type { TaktikResponse } from '@/lib/bedah-taktik/taktik-server';
 import './taktik.css';
@@ -26,7 +27,7 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-/** Statistik → Bedah Taktik. Yang sudah ada isinya: "Ringkasan taktik" dan "Formasi & XI". */
+/** Statistik → Bedah Taktik. Yang sudah ada isinya: "Ringkasan taktik", "Formasi & XI", dan "Pertahanan". */
 export default function BedahTaktik() {
   const [sec, setSec] = useState<(typeof SECTIONS)[number]['key']>('ringkasan');
   const res = useFetch<TaktikResponse>(sec === 'ringkasan' ? '/api/statistik/taktik' : null);
@@ -52,10 +53,12 @@ export default function BedahTaktik() {
           <h2>{cur.label}</h2>
           {sec === 'ringkasan' ? <small>Dibuat otomatis dari data musim ini</small> : null}
           {sec === 'formasi' ? <small>Bentuk tim yang paling sering</small> : null}
+          {sec === 'pertahanan' ? <small>Dari mana lawan menembak &amp; kapan kebobolan</small> : null}
         </header>
 
         {sec === 'formasi' ? <Formasi /> : null}
-        {sec !== 'ringkasan' && sec !== 'formasi' ? <div className="bt-empty">Bagian ini belum tersedia.</div> : null}
+        {sec === 'pertahanan' ? <Pertahanan /> : null}
+        {sec !== 'ringkasan' && sec !== 'formasi' && sec !== 'pertahanan' ? <div className="bt-empty">Bagian ini belum tersedia.</div> : null}
         {sec === 'ringkasan' && res.loading ? <div className="bt-empty">Memuat ringkasan taktik… (pertama kali bisa beberapa detik)</div> : null}
         {sec === 'ringkasan' && !res.loading && (res.error || !d) ? <div className="bt-empty">Data taktik belum bisa dimuat. Coba muat ulang beberapa saat lagi.</div> : null}
         {sec === 'ringkasan' && d && !res.loading ? (
@@ -72,7 +75,7 @@ export default function BedahTaktik() {
                 ))}
               </ol>
               <p className="bt-note">
-                Sumber: FotMob, {d.matches} laga selesai.
+                Sumber: ESPN, {d.matches} laga selesai.
                 {d.warnings.map((w) => ` ${w}`).join('')}
               </p>
             </>
