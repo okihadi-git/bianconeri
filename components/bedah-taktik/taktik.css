@@ -89,3 +89,13 @@
 .as-table td { padding: 10px 6px; border-bottom: 1px solid var(--line, #e4e4e4); }
 .as-table td small { display: block; font-size: 11px; color: var(--muted, #7a7a7a); }
 .as-table tr.top td { background: #fde7ea; font-weight: 700; }
+
+/* Jaringan umpan kunci */
+.ju-line { stroke: #ffd23f; stroke-opacity: .9; stroke-linecap: round; }
+.ju-node { fill: #111; stroke: #fff; stroke-width: 3; }
+.ju-name { font-size: 15px; font-weight: 800; text-anchor: middle; fill: #fff; stroke: #123d24; stroke-width: 4; paint-order: stroke; }
+.ju-list { list-style: none; margin: 0; padding: 0; }
+.ju-list li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(40px, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; font-size: 13px; font-weight: 700; }
+.ju-list i { height: 8px; border-radius: 5px; background: #e1e3ea; overflow: hidden; }
+.ju-list u { display: block; height: 100%; background: linear-gradient(90deg, #b8955a, #ffd23f); }
+.ju-list b { font-size: 12.5px; white-space: nowrap; }
