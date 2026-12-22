@@ -71,3 +71,21 @@
 .pt-n { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #1c2430; }
 .pt-xlab { display: flex; gap: 8px; margin-top: 6px; }
 .pt-xlab span { flex: 1; text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--muted, #7a7a7a); }
+
+/* Arah serangan */
+.as-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 32px; padding: 24px 20px 12px; align-items: start; }
+.as-wrap figure { margin: 0; }
+.as-wrap figcaption, .as-note { margin-top: 12px; font-size: 12px; color: var(--muted, #7a7a7a); line-height: 1.55; }
+.as-side { min-width: 0; }
+.as-pitch { display: block; width: 100%; max-width: 400px; margin: 0 auto; }
+.as-grass { fill: #2e8f4e; }
+.as-line { fill: none; stroke: #ffffff99; stroke-width: 2; }
+.as-arrow { fill: #c9c94a; fill-opacity: .65; stroke: #14452a; stroke-width: 2; }
+.as-arrow.top { fill: #ffd23f; fill-opacity: .95; stroke: #111; }
+.as-pct { font-family: var(--display); font-size: 36px; text-anchor: middle; fill: #fff; stroke: #123d24; stroke-width: 4; paint-order: stroke; }
+.as-scroll { overflow-x: auto; }
+.as-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: center; }
+.as-table th { background: #eef0f5; font-size: 12px; padding: 8px 6px; }
+.as-table td { padding: 10px 6px; border-bottom: 1px solid var(--line, #e4e4e4); }
+.as-table td small { display: block; font-size: 11px; color: var(--muted, #7a7a7a); }
+.as-table tr.top td { background: #fde7ea; font-weight: 700; }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import ArahSerangan from '@/components/bedah-taktik/ArahSerangan';
 import Formasi from '@/components/bedah-taktik/Formasi';
 import Pertahanan from '@/components/bedah-taktik/Pertahanan';
 import PreviewLawan from '@/components/bedah-taktik/PreviewLawan';
@@ -29,7 +30,7 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-/** Statistik → Bedah Taktik. Yang sudah ada isinya: "Ringkasan taktik", "Formasi & XI", "Pertahanan", "Rutinitas bola mati", dan "Preview taktik lawan". */
+/** Statistik → Bedah Taktik. Yang sudah ada isinya: "Ringkasan taktik", "Formasi & XI", "Arah serangan", "Pertahanan", "Rutinitas bola mati", dan "Preview taktik lawan". */
 export default function BedahTaktik() {
   const [sec, setSec] = useState<(typeof SECTIONS)[number]['key']>('ringkasan');
   const res = useFetch<TaktikResponse>(sec === 'ringkasan' ? '/api/statistik/taktik' : null);
@@ -55,16 +56,18 @@ export default function BedahTaktik() {
           <h2>{cur.label}</h2>
           {sec === 'ringkasan' ? <small>Dibuat otomatis dari data musim ini</small> : null}
           {sec === 'formasi' ? <small>Bentuk tim yang paling sering</small> : null}
+          {sec === 'serangan' ? <small>Kiri, tengah, atau kanan</small> : null}
           {sec === 'pertahanan' ? <small>Dari mana lawan menembak &amp; kapan kebobolan</small> : null}
           {sec === 'bolamati' ? <small>Pengambil dan target</small> : null}
           {sec === 'lawan' ? <small>Lawan Serie A berikutnya</small> : null}
         </header>
 
         {sec === 'formasi' ? <Formasi /> : null}
+        {sec === 'serangan' ? <ArahSerangan /> : null}
         {sec === 'pertahanan' ? <Pertahanan /> : null}
         {sec === 'bolamati' ? <RutinitasBolaMati /> : null}
         {sec === 'lawan' ? <PreviewLawan /> : null}
-        {sec !== 'ringkasan' && sec !== 'formasi' && sec !== 'pertahanan' && sec !== 'bolamati' && sec !== 'lawan' ? <div className="bt-empty">Bagian ini belum tersedia.</div> : null}
+        {sec !== 'ringkasan' && sec !== 'formasi' && sec !== 'serangan' && sec !== 'pertahanan' && sec !== 'bolamati' && sec !== 'lawan' ? <div className="bt-empty">Bagian ini belum tersedia.</div> : null}
         {sec === 'ringkasan' && res.loading ? <div className="bt-empty">Memuat ringkasan taktik… (pertama kali bisa beberapa detik)</div> : null}
         {sec === 'ringkasan' && !res.loading && (res.error || !d) ? <div className="bt-empty">Data taktik belum bisa dimuat. Coba muat ulang beberapa saat lagi.</div> : null}
         {sec === 'ringkasan' && d && !res.loading ? (
