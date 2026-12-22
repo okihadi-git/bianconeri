@@ -7,6 +7,7 @@ import SituasiSkor from '@/components/analitik/SituasiSkor';
 import Pengganti from '@/components/analitik/Pengganti';
 import BolaMati from '@/components/analitik/BolaMati';
 import Penguasaan from '@/components/analitik/Penguasaan';
+import KondisiLaga from '@/components/analitik/KondisiLaga';
 import RekorBeruntun from '@/components/analitik/RekorBeruntun';
 import JadwalPadat from '@/components/analitik/JadwalPadat';
 import MusimIniVsLalu from '@/components/analitik/MusimIniVsLalu';
@@ -21,6 +22,7 @@ const SECTIONS = [
   { id: 'pemain-pengganti', num: '04', label: 'Pemain Pengganti', View: Pengganti },
   { id: 'bola-mati', num: '05', label: 'Bola Mati', View: BolaMati },
   { id: 'penguasaan-bola', num: '06', label: 'Penguasaan Bola', View: Penguasaan },
+  { id: 'kondisi-laga', num: '07', label: 'Kondisi Laga', View: KondisiLaga },
   { id: 'rekor-beruntun', num: '08', label: 'Rekor Beruntun', View: RekorBeruntun },
   { id: 'jadwal-padat', num: '09', label: 'Jadwal Padat', View: JadwalPadat },
   { id: 'musim-ini-vs-lalu', num: '10', label: 'Musim Ini vs Lalu', View: MusimIniVsLalu },
