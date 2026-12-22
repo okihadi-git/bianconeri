@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import ArahSerangan from '@/components/bedah-taktik/ArahSerangan';
 import Formasi from '@/components/bedah-taktik/Formasi';
 import JaringanUmpan from '@/components/bedah-taktik/JaringanUmpan';
@@ -32,73 +32,71 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-/** Statistik → Bedah Taktik. Yang sudah ada isinya: "Ringkasan taktik", "Formasi & XI", "Arah serangan", "Jaringan umpan kunci", "Pertahanan", "Pressing", "Rutinitas bola mati", dan "Preview taktik lawan". */
-export default function BedahTaktik() {
-  const [sec, setSec] = useState<(typeof SECTIONS)[number]['key']>('ringkasan');
-  const res = useFetch<TaktikResponse>(sec === 'ringkasan' ? '/api/statistik/taktik' : null);
-  const cur = SECTIONS.find((s) => s.key === sec)!;
-  const d = res.data;
+const ISI: Record<(typeof SECTIONS)[number]['key'], { sub: string; View: () => ReactNode }> = {
+  ringkasan: { sub: 'Dibuat otomatis dari data musim ini', View: Ringkasan },
+  formasi: { sub: 'Bentuk tim yang paling sering', View: Formasi },
+  serangan: { sub: 'Kiri, tengah, atau kanan', View: ArahSerangan },
+  umpan: { sub: 'Siapa mengumpan ke siapa', View: JaringanUmpan },
+  pertahanan: { sub: 'Dari mana lawan menembak & kapan kebobolan', View: Pertahanan },
+  pressing: { sub: 'Pelanggaran dan sepak pojok per laga', View: Pressing },
+  bolamati: { sub: 'Pengambil dan target', View: RutinitasBolaMati },
+  lawan: { sub: 'Lawan Serie A berikutnya', View: PreviewLawan },
+};
 
+function Ringkasan() {
+  const res = useFetch<TaktikResponse>('/api/statistik/taktik');
+  const d = res.data;
+  if (res.loading) return <div className="bt-empty">Memuat ringkasan taktik… (pertama kali bisa beberapa detik)</div>;
+  if (res.error || !d) return <div className="bt-empty">Data taktik belum bisa dimuat. Coba muat ulang beberapa saat lagi.</div>;
+  if (!d.ringkasan.length) return <div className="bt-empty">{d.warnings[0] ?? 'Belum ada data.'}</div>;
+  return (
+    <>
+      <ol className="bt-list">
+        {d.ringkasan.map((t, i) => (
+          <li key={i}>
+            <em>{i + 1}</em>
+            <p>
+              <Rich text={t} />
+            </p>
+          </li>
+        ))}
+      </ol>
+      <p className="bt-note">
+        Sumber: ESPN, {d.matches} laga selesai.
+        {d.warnings.map((w) => ` ${w}`).join('')}
+      </p>
+    </>
+  );
+}
+
+/** Statistik → Bedah Taktik. Semua bagian tampil berurutan dalam satu halaman; tombol di atas melompat ke bagiannya. */
+export default function BedahTaktik() {
   return (
     <div className="bt">
       <nav className="bt-nav" aria-label="Bagian bedah taktik">
         {SECTIONS.map((s) => (
-          <button key={s.key} type="button" className={`bt-chip${sec === s.key ? ' on' : ''}`} aria-current={sec === s.key ? 'true' : undefined} onClick={() => setSec(s.key)}>
+          <a key={s.key} href={`#${s.key}`} className="bt-chip">
             <span aria-hidden>{s.icon}</span>
             {s.label}
-          </button>
+          </a>
         ))}
       </nav>
 
-      <section className="bt-card">
-        <header className="bt-head">
-          <span className="bt-ico" aria-hidden>
-            {cur.icon}
-          </span>
-          <h2>{cur.label}</h2>
-          {sec === 'ringkasan' ? <small>Dibuat otomatis dari data musim ini</small> : null}
-          {sec === 'formasi' ? <small>Bentuk tim yang paling sering</small> : null}
-          {sec === 'serangan' ? <small>Kiri, tengah, atau kanan</small> : null}
-          {sec === 'umpan' ? <small>Siapa mengumpan ke siapa</small> : null}
-          {sec === 'pertahanan' ? <small>Dari mana lawan menembak &amp; kapan kebobolan</small> : null}
-          {sec === 'pressing' ? <small>Pelanggaran dan sepak pojok per laga</small> : null}
-          {sec === 'bolamati' ? <small>Pengambil dan target</small> : null}
-          {sec === 'lawan' ? <small>Lawan Serie A berikutnya</small> : null}
-        </header>
-
-        {sec === 'formasi' ? <Formasi /> : null}
-        {sec === 'serangan' ? <ArahSerangan /> : null}
-        {sec === 'umpan' ? <JaringanUmpan /> : null}
-        {sec === 'pertahanan' ? <Pertahanan /> : null}
-        {sec === 'pressing' ? <Pressing /> : null}
-        {sec === 'bolamati' ? <RutinitasBolaMati /> : null}
-        {sec === 'lawan' ? <PreviewLawan /> : null}
-        {sec !== 'ringkasan' && sec !== 'formasi' && sec !== 'serangan' && sec !== 'umpan' && sec !== 'pressing' && sec !== 'pertahanan' && sec !== 'bolamati' && sec !== 'lawan' ? <div className="bt-empty">Bagian ini belum tersedia.</div> : null}
-        {sec === 'ringkasan' && res.loading ? <div className="bt-empty">Memuat ringkasan taktik… (pertama kali bisa beberapa detik)</div> : null}
-        {sec === 'ringkasan' && !res.loading && (res.error || !d) ? <div className="bt-empty">Data taktik belum bisa dimuat. Coba muat ulang beberapa saat lagi.</div> : null}
-        {sec === 'ringkasan' && d && !res.loading ? (
-          d.ringkasan.length ? (
-            <>
-              <ol className="bt-list">
-                {d.ringkasan.map((t, i) => (
-                  <li key={i}>
-                    <em>{i + 1}</em>
-                    <p>
-                      <Rich text={t} />
-                    </p>
-                  </li>
-                ))}
-              </ol>
-              <p className="bt-note">
-                Sumber: ESPN, {d.matches} laga selesai.
-                {d.warnings.map((w) => ` ${w}`).join('')}
-              </p>
-            </>
-          ) : (
-            <div className="bt-empty">{d.warnings[0] ?? 'Belum ada data.'}</div>
-          )
-        ) : null}
-      </section>
+      {SECTIONS.map((s) => {
+        const { sub, View } = ISI[s.key];
+        return (
+          <section key={s.key} id={s.key} className="bt-card">
+            <header className="bt-head">
+              <span className="bt-ico" aria-hidden>
+                {s.icon}
+              </span>
+              <h2>{s.label}</h2>
+              <small>{sub}</small>
+            </header>
+            <View />
+          </section>
+        );
+      })}
     </div>
   );
 }

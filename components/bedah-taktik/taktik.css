@@ -115,3 +115,7 @@
 .pr-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-left: 6px; }
 .pr-dot.opp { background: #2b3a78; }
 @media (max-width: 560px) { .pr-list li { grid-template-columns: 110px 20px 1fr 1fr 20px; gap: 4px; } }
+
+/* Semua bagian dalam satu halaman */
+.bt-chip { text-decoration: none; flex: none; }
+.bt-card { margin-bottom: 16px; scroll-margin-top: 130px; }
